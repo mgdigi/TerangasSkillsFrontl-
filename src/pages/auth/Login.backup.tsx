@@ -70,7 +70,7 @@ export default function Login() {
           >
             Bienvenue sur
             <br />
-            TerangaSkills
+            CIVILINK
           </h1>
 
           <p
@@ -94,7 +94,7 @@ export default function Login() {
               fontSize: "14px",
             }}
           >
-            © 2026 TerangaSkills
+            © 2026 CIVILINK
           </div>
         </div>
 
@@ -147,7 +147,7 @@ export default function Login() {
 
               <input
                 type="email"
-                placeholder="nom@terangaskills.sn"
+                placeholder="nom@CIVILINK.sn"
                 style={{
                   width: "100%",
                   padding: "16px",

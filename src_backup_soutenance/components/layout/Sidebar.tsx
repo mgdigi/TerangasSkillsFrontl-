@@ -124,7 +124,7 @@ export default function Sidebar() {
                 fontWeight: 800,
               }}
             >
-              TerangaSkills
+              CIVILINK
             </h2>
 
             <p

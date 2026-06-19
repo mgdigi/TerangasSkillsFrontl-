@@ -2,10 +2,14 @@ import { Search } from "lucide-react";
 
 type Props = {
   placeholder?: string;
+  value?: string;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
 export default function SearchInput({
   placeholder = "Rechercher...",
+  value,
+  onChange,
 }: Props) {
   return (
     <div
@@ -40,6 +44,8 @@ export default function SearchInput({
 
       <input
         placeholder={placeholder}
+        value={value}
+        onChange={onChange}
         style={{
           border: "none",
           outline: "none",

@@ -13,32 +13,17 @@ import SearchInput from "../components/ui/SearchInput";
 import StatusBadge from "../components/ui/StatusBadge";
 import PageHeader from "../components/ui/PageHeader";
 import StatCard from "../components/ui/StatCard";
-
-const users = [
-  {
-    id: "USR-001",
-    nom: "Mamadou Diop",
-    nci: "1234567890123",
-    telephone: "+221 77 123 45 67",
-    statut: "Validée",
-  },
-  {
-    id: "USR-002",
-    nom: "Fatou Ndiaye",
-    nci: "2345678901234",
-    telephone: "+221 76 456 78 90",
-    statut: "En attente",
-  },
-  {
-    id: "USR-003",
-    nom: "Ousmane Fall",
-    nci: "3456789012345",
-    telephone: "+221 78 111 22 33",
-    statut: "Validée",
-  },
-];
+import { useUsers, useCitizensStats, useToggleUserStatus } from "../hooks/useUsers";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function Users() {
+  const [search, setSearch] = useState("");
+  const { data: users, isLoading } = useUsers({ role: "CITIZEN", search });
+  const { data: stats, isLoading: isStatsLoading } = useCitizensStats();
+  const { mutate: toggleStatus } = useToggleUserStatus();
+  const navigate = useNavigate();
+
   return (
     <div>
       <PageHeader
@@ -54,10 +39,10 @@ export default function Users() {
           marginBottom: "24px",
         }}
       >
-        <StatCard title="Total citoyens" value="12 458" trend="+12%" icon={UsersIcon} />
-        <StatCard title="Comptes validés" value="11 203" trend="+8%" icon={UserCheck} />
-        <StatCard title="Nouveaux inscrits" value="254" trend="+18%" icon={UserPlus} />
-        <StatCard title="Identités vérifiées" value="98%" trend="+2%" icon={ShieldCheck} />
+        <StatCard title="Total citoyens" value={isStatsLoading ? "..." : stats?.total || 0} trend="Au total" icon={UsersIcon} />
+        <StatCard title="Comptes actifs" value={isStatsLoading ? "..." : stats?.active || 0} trend="En service" icon={UserCheck} />
+        <StatCard title="Nouveaux inscrits" value={isStatsLoading ? "..." : stats?.newThisMonth || 0} trend="Ce mois" icon={UserPlus} />
+        <StatCard title="Identités vérifiées" value={isStatsLoading ? "..." : stats?.active || 0} trend="Vérifiées" icon={ShieldCheck} />
       </div>
 
       <div
@@ -68,7 +53,11 @@ export default function Users() {
         }}
       >
         <div style={{ width: "350px" }}>
-          <SearchInput placeholder="Rechercher un citoyen..." />
+          <SearchInput 
+            placeholder="Rechercher un citoyen..." 
+            value={search}
+            onChange={(e: any) => setSearch(e.target.value)}
+          />
         </div>
 
         <button
@@ -105,7 +94,7 @@ export default function Users() {
           <thead>
             <tr style={{ background: "#F9FAFB" }}>
               <th style={{ padding: "18px", textAlign: "left" }}>Citoyen</th>
-              <th style={{ padding: "18px", textAlign: "left" }}>NCI</th>
+              <th style={{ padding: "18px", textAlign: "left" }}>Email</th>
               <th style={{ padding: "18px", textAlign: "left" }}>Téléphone</th>
               <th style={{ padding: "18px", textAlign: "left" }}>Statut</th>
               <th style={{ padding: "18px", textAlign: "left" }}>Actions</th>
@@ -113,22 +102,36 @@ export default function Users() {
           </thead>
 
           <tbody>
-            {users.map((user) => (
+            {isLoading && (
+              <tr>
+                <td colSpan={5} style={{ padding: "18px", textAlign: "center" }}>Chargement...</td>
+              </tr>
+            )}
+            {!isLoading && (!users || users.length === 0) && (
+              <tr>
+                <td colSpan={5} style={{ padding: "18px", textAlign: "center" }}>Aucun citoyen trouvé</td>
+              </tr>
+            )}
+            {users?.map((user: any) => (
               <tr key={user.id} style={{ borderTop: "1px solid #F1F5F9" }}>
                 <td style={{ padding: "18px" }}>
-                  <strong>{user.nom}</strong>
+                  <strong>{user.firstName} {user.lastName}</strong>
                   <br />
                   <span style={{ color: "#6B7280", fontSize: "13px" }}>
-                    {user.id}
+                    {user.id.slice(0, 8).toUpperCase()}
                   </span>
                 </td>
 
-                <td style={{ padding: "18px" }}>{user.nci}</td>
+                <td style={{ padding: "18px" }}>{user.email}</td>
 
-                <td style={{ padding: "18px" }}>{user.telephone}</td>
+                <td style={{ padding: "18px" }}>{user.phone || 'Non renseigné'}</td>
 
                 <td style={{ padding: "18px" }}>
-                  <StatusBadge status={user.statut} />
+                  {user.isActive ? (
+                    <StatusBadge status="Validée" />
+                  ) : (
+                    <StatusBadge status="Rejetée" />
+                  )}
                 </td>
 
                 <td style={{ padding: "18px" }}>
@@ -139,6 +142,7 @@ export default function Users() {
                     }}
                   >
                     <button
+                      onClick={() => navigate(`/admin/citizens/${user.id}`)}
                       style={{
                         border: "1px solid #E5E7EB",
                         background: "#FFFFFF",
@@ -146,34 +150,24 @@ export default function Users() {
                         padding: "8px",
                         cursor: "pointer",
                       }}
+                      title="Voir le profil"
                     >
                       <Eye size={16} />
                     </button>
 
                     <button
+                      onClick={() => toggleStatus(user.id)}
                       style={{
                         border: "none",
-                        background: "#FFF7ED",
-                        color: "#F97316",
+                        background: user.isActive ? "#FEE2E2" : "#DCFCE7",
+                        color: user.isActive ? "#DC2626" : "#15803D",
                         borderRadius: "10px",
                         padding: "8px",
                         cursor: "pointer",
                       }}
+                      title={user.isActive ? "Désactiver le compte" : "Activer le compte"}
                     >
-                      <Lock size={16} />
-                    </button>
-
-                    <button
-                      style={{
-                        border: "none",
-                        background: "#F3F4F6",
-                        color: "#374151",
-                        borderRadius: "10px",
-                        padding: "8px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <Unlock size={16} />
+                      {user.isActive ? <Lock size={16} /> : <Unlock size={16} />}
                     </button>
                   </div>
                 </td>

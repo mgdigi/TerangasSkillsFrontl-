@@ -21,21 +21,7 @@ import {
   AlertTriangle,
   UserCog,
 } from "lucide-react";
-
-const activityData = [
-  { month: "Jan", demandes: 120, reclamations: 15 },
-  { month: "Fév", demandes: 180, reclamations: 20 },
-  { month: "Mar", demandes: 220, reclamations: 18 },
-  { month: "Avr", demandes: 260, reclamations: 25 },
-  { month: "Mai", demandes: 300, reclamations: 22 },
-  { month: "Juin", demandes: 340, reclamations: 30 },
-];
-
-const statusData = [
-  { name: "Validées", value: 62 },
-  { name: "En cours", value: 25 },
-  { name: "Rejetées", value: 13 },
-];
+import { useDashboardAnalytics, useDashboardStats } from "../hooks/useDashboard";
 
 const COLORS = [
   "#16A34A",
@@ -43,7 +29,23 @@ const COLORS = [
   "#DC2626",
 ];
 
+const COLORS_DEPT = [
+  "#3B82F6",
+  "#F59E0B",
+  "#8B5CF6",
+  "#EC4899",
+  "#14B8A6",
+  "#F43F5E",
+];
+
 export default function Analytics() {
+  const { data: analytics, isLoading: analyticsLoading } = useDashboardAnalytics();
+  const { data: stats, isLoading: statsLoading } = useDashboardStats();
+
+  const activityData = analytics?.monthlyActivity || [];
+  const statusData = analytics?.requestsByStatus || [];
+  const departmentBreakdown = analytics?.departmentBreakdown || [];
+
   return (
     <div>
       <PageHeader
@@ -59,18 +61,33 @@ export default function Analytics() {
           marginBottom: "24px",
         }}
       >
-        <StatCard title="État Civil" value="542" trend="+12%" icon={FileText} />
+        <StatCard 
+          title="Demandes" 
+          value={statsLoading ? "..." : stats?.administrativeRequests?.total || 0} 
+          trend="Au total" 
+          icon={FileText} 
+        />
 
-        <StatCard title="Urbanisme" value="231" trend="+8%" icon={Users} />
+        <StatCard 
+          title="Citoyens" 
+          value={statsLoading ? "..." : stats?.citizens?.total || 0} 
+          trend="Inscrits" 
+          icon={Users} 
+        />
 
         <StatCard
-          title="Voirie"
-          value="168"
-          trend="-7%"
+          title="Réclamations"
+          value={statsLoading ? "..." : stats?.complaints?.total || 0}
+          trend="Ouvertes/Résolues"
           icon={AlertTriangle}
         />
 
-        <StatCard title="Projets" value="12" trend="+2%" icon={UserCog} />
+        <StatCard 
+          title="Agents" 
+          value={statsLoading ? "..." : stats?.agents?.total || 0} 
+          trend="Actifs" 
+          icon={UserCog} 
+        />
       </div>
 
       <div
@@ -91,16 +108,20 @@ export default function Analytics() {
           }}
         >
           <h3>Évolution des activités</h3>
-
-          <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={activityData}>
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Line type="monotone" dataKey="demandes" stroke="#F97316" />
-              <Line type="monotone" dataKey="reclamations" stroke="#16A34A" />
-            </LineChart>
-          </ResponsiveContainer>
+          {analyticsLoading ? (
+            <p>Chargement...</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={320}>
+              <LineChart data={activityData}>
+                <XAxis dataKey="month" />
+                <YAxis />
+                <Tooltip />
+                <Line type="monotone" name="Demandes" dataKey="demandes" stroke="#F97316" strokeWidth={2} />
+                <Line type="monotone" name="Réclamations" dataKey="reclamations" stroke="#16A34A" strokeWidth={2} />
+                <Line type="monotone" name="Documents" dataKey="documentsIssued" stroke="#3B82F6" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
         </div>
 
         <div
@@ -110,20 +131,25 @@ export default function Analytics() {
             borderRadius: "16px",
             padding: "20px",
             height: "420px",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
-          <h3>Répartition des statuts</h3>
-
-          <ResponsiveContainer width="100%" height={320}>
-            <PieChart>
-              <Pie data={statusData} dataKey="value" outerRadius={100}>
-                {statusData.map((_, index) => (
-                  <Cell key={index} fill={COLORS[index]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
+          <h3>Répartition des statuts (Demandes)</h3>
+          {analyticsLoading ? (
+            <p>Chargement...</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={320}>
+              <PieChart>
+                <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
+                  {statusData.map((_: any, index: number) => (
+                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
 
@@ -140,55 +166,42 @@ export default function Analytics() {
             display: "grid",
             gridTemplateColumns: "repeat(3,1fr)",
             gap: "20px",
-            marginBottom: "20px",
+            marginBottom: "30px",
           }}
         >
-          <div
-            style={{
-              background: "#FFF",
-              border: "1px solid #E2E8F0",
-              borderRadius: "16px",
-              padding: "20px",
-            }}
-          >
-            <h4>🥇 État Civil</h4>
-            <p>542 dossiers traités</p>
-          </div>
-
-          <div
-            style={{
-              background: "#FFF",
-              border: "1px solid #E2E8F0",
-              borderRadius: "16px",
-              padding: "20px",
-            }}
-          >
-            <h4>🥈 Projets d'investissement</h4>
-            <p>12 projets suivis</p>
-          </div>
-
-          <div
-            style={{
-              background: "#FFF",
-              border: "1px solid #E2E8F0",
-              borderRadius: "16px",
-              padding: "20px",
-            }}
-          >
-            <h4>🥉 Urbanisme</h4>
-            <p>231 dossiers traités</p>
-          </div>
+          {stats?.departments?.slice(0, 3).map((dept: any, index: number) => (
+            <div
+              key={dept.id}
+              style={{
+                background: "#F8FAFC",
+                border: "1px solid #E2E8F0",
+                borderRadius: "16px",
+                padding: "20px",
+              }}
+            >
+              <h4>{["🥇", "🥈", "🥉"][index] || "▪"} {dept.name}</h4>
+              <p>{dept.agentsCount} agents | {dept.complaintsCount} réclamations</p>
+            </div>
+          ))}
         </div>
-        <h3>Activité mensuelle</h3>
-
-        <ResponsiveContainer width="100%" height={320}>
-          <BarChart data={activityData}>
-            <XAxis dataKey="month" />
-            <YAxis />
-            <Tooltip />
-            <Bar dataKey="demandes" fill="#F97316" />
-          </BarChart>
-        </ResponsiveContainer>
+        
+        <h3>Volume des demandes par Service (%)</h3>
+        {analyticsLoading ? (
+          <p>Chargement...</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={320}>
+            <BarChart data={departmentBreakdown}>
+              <XAxis dataKey="name" />
+              <YAxis />
+              <Tooltip />
+              <Bar dataKey="percentage" name="Pourcentage" fill="#3B82F6">
+                {departmentBreakdown.map((_: any, index: number) => (
+                   <Cell key={`cell-${index}`} fill={COLORS_DEPT[index % COLORS_DEPT.length]} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

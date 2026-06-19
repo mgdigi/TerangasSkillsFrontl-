@@ -21,8 +21,8 @@ export default function Login() {
         password,
       });
 
-      const token = response.data.access_token;
-      const user = response.data.user;
+      const token = response.access_token;
+      const user = response.user;
 
       localStorage.setItem("token", token);
       localStorage.setItem("user", JSON.stringify(user));
@@ -107,7 +107,7 @@ export default function Login() {
           >
             Bienvenue sur
             <br />
-            TerangaSkills
+            CIVILINK
           </h1>
 
           <p
@@ -131,7 +131,7 @@ export default function Login() {
               fontSize: "14px",
             }}
           >
-            © 2026 TerangaSkills
+            © 2026 CIVILINK
           </div>
         </div>
 
@@ -186,7 +186,7 @@ export default function Login() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nom@terangaskills.sn"
+                placeholder="nom@CIVILINK.sn"
                 style={{
                   width: "100%",
                   padding: "16px",

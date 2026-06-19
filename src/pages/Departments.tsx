@@ -9,43 +9,24 @@ import {
 import PageHeader from "../components/ui/PageHeader";
 import SearchInput from "../components/ui/SearchInput";
 import StatCard from "../components/ui/StatCard";
-
-const departments = [
-  {
-    id: "DEP-001",
-    name: "État Civil",
-    responsable: "Aminata Ndiaye",
-    agents: 8,
-    dossiers: 542,
-    status: "Actif",
-  },
-  {
-    id: "DEP-002",
-    name: "Urbanisme",
-    responsable: "Moussa Diallo",
-    agents: 6,
-    dossiers: 231,
-    status: "Actif",
-  },
-  {
-    id: "DEP-003",
-    name: "Affaires Sociales",
-    responsable: "Khadija Sow",
-    agents: 10,
-    dossiers: 412,
-    status: "Actif",
-  },
-  {
-    id: "DEP-004",
-    name: "Voirie",
-    responsable: "Ousmane Fall",
-    agents: 5,
-    dossiers: 168,
-    status: "Inactif",
-  },
-];
+import { useDepartments } from "../hooks/useDepartments";
+import { useState } from "react";
 
 export default function Departments() {
+  const [search, setSearch] = useState("");
+  const { data: departments, isLoading } = useDepartments();
+
+  const filteredDepartments = departments?.filter((dept: any) => 
+    dept.name.toLowerCase().includes(search.toLowerCase()) ||
+    (dept.description && dept.description.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const totalDepartments = departments?.length || 0;
+  const totalAgents = departments?.reduce((sum: number, dept: any) => sum + (dept._count?.users || 0), 0) || 0;
+  const totalRequests = departments?.reduce((sum: number, dept: any) => {
+    return sum + (dept.requestTypes?.reduce((rSum: number, rt: any) => rSum + (rt._count?.requests || 0), 0) || 0);
+  }, 0) || 0;
+
   return (
     <div>
       <PageHeader
@@ -85,29 +66,29 @@ export default function Departments() {
       >
         <StatCard
           title="Départements"
-          value="4"
-          trend="+1"
+          value={isLoading ? "..." : totalDepartments}
+          trend="Au total"
           icon={Building2}
         />
 
         <StatCard
           title="Agents"
-          value="29"
-          trend="+2%"
+          value={isLoading ? "..." : totalAgents}
+          trend="Affectés"
           icon={Users}
         />
 
         <StatCard
           title="Dossiers"
-          value="1 353"
-          trend="+11%"
+          value={isLoading ? "..." : totalRequests}
+          trend="Sur la plateforme"
           icon={FolderOpen}
         />
 
         <StatCard
           title="Services actifs"
-          value="75%"
-          trend="Stable"
+          value={isLoading ? "..." : `${totalDepartments > 0 ? 100 : 0}%`}
+          trend="En ligne"
           icon={CheckCircle2}
         />
       </div>
@@ -126,7 +107,11 @@ export default function Departments() {
             borderBottom: "1px solid #E5E7EB",
           }}
         >
-          <SearchInput placeholder="Rechercher un département..." />
+          <SearchInput 
+            placeholder="Rechercher un département..." 
+            value={search}
+            onChange={(e: any) => setSearch(e.target.value)}
+          />
         </div>
 
         <table
@@ -146,7 +131,7 @@ export default function Departments() {
               </th>
 
               <th style={{ padding: "18px", textAlign: "left" }}>
-                Responsable
+                Description
               </th>
 
               <th style={{ padding: "18px", textAlign: "left" }}>
@@ -154,7 +139,7 @@ export default function Departments() {
               </th>
 
               <th style={{ padding: "18px", textAlign: "left" }}>
-                Dossiers
+                Types de demande
               </th>
 
               <th style={{ padding: "18px", textAlign: "left" }}>
@@ -168,7 +153,17 @@ export default function Departments() {
           </thead>
 
           <tbody>
-            {departments.map((department) => (
+            {isLoading && (
+              <tr>
+                <td colSpan={6} style={{ padding: "18px", textAlign: "center" }}>Chargement...</td>
+              </tr>
+            )}
+            {!isLoading && (!filteredDepartments || filteredDepartments.length === 0) && (
+              <tr>
+                <td colSpan={6} style={{ padding: "18px", textAlign: "center" }}>Aucun département trouvé</td>
+              </tr>
+            )}
+            {filteredDepartments?.map((department: any) => (
               <tr
                 key={department.id}
                 style={{
@@ -186,40 +181,34 @@ export default function Departments() {
                       color: "#6B7280",
                     }}
                   >
-                    {department.id}
+                    {department.id.slice(0, 8).toUpperCase()}
                   </div>
                 </td>
 
                 <td style={{ padding: "18px" }}>
-                  {department.responsable}
+                  {department.description || "Aucune description"}
                 </td>
 
                 <td style={{ padding: "18px" }}>
-                  {department.agents}
+                  {department._count?.users || 0}
                 </td>
 
                 <td style={{ padding: "18px" }}>
-                  {department.dossiers}
+                  {department._count?.requestTypes || 0}
                 </td>
 
                 <td style={{ padding: "18px" }}>
                   <span
                     style={{
-                      background:
-                        department.status === "Actif"
-                          ? "#DCFCE7"
-                          : "#FEE2E2",
-                      color:
-                        department.status === "Actif"
-                          ? "#15803D"
-                          : "#DC2626",
+                      background: "#DCFCE7",
+                      color: "#15803D",
                       padding: "6px 12px",
                       borderRadius: "999px",
                       fontSize: "12px",
                       fontWeight: 600,
                     }}
                   >
-                    {department.status}
+                    Actif
                   </span>
                 </td>
 
@@ -245,19 +234,6 @@ export default function Departments() {
                     >
                       <Pencil size={14} />
                       Modifier
-                    </button>
-
-                    <button
-                      style={{
-                        border: "none",
-                        background: "#F3F4F6",
-                        color: "#374151",
-                        padding: "8px 12px",
-                        borderRadius: "10px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Désactiver
                     </button>
                   </div>
                 </td>

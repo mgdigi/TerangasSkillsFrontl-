@@ -8,37 +8,16 @@ import {
 
 import SearchInput from "../ui/SearchInput";
 import StatusBadge from "../ui/StatusBadge";
+import { useRequests, useUpdateRequestStatus } from "../../hooks/useRequests";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-const requests = [
-  {
-    id: "VOI-001",
-    citizen: "Mamadou Diop",
-    document: "Nid de poule",
-    service: "Voirie",
-    agent: "Ousmane Fall",
-    status: "En cours",
-    date: "12/06/2026",
-  },
-  {
-    id: "VOI-002",
-    citizen: "Fatou Ndiaye",
-    document: "Éclairage public",
-    service: "Voirie",
-    agent: "Ibrahima Sow",
-    status: "Validée",
-    date: "11/06/2026",
-  },
-  {
-    id: "VOI-003",
-    citizen: "Cheikh Ndiaye",
-    document: "Caniveau bouché",
-    service: "Voirie",
-    agent: "Mamadou Kane",
-    status: "En cours",
-    date: "10/06/2026",
-  },
-];
-export default function RequestsTable() {
+export default function VoirieTable({ departmentId }: { departmentId?: string }) {
+  const [search, setSearch] = useState("");
+  const { data: requests, isLoading } = useRequests({ departmentId, search });
+  const { mutate: updateStatus } = useUpdateRequestStatus();
+  const navigate = useNavigate();
+
   return (
     <div
       style={{
@@ -58,7 +37,11 @@ export default function RequestsTable() {
         }}
       >
         <div style={{ width: "350px" }}>
-          <SearchInput placeholder="Rechercher une demande..." />
+          <SearchInput 
+            placeholder="Rechercher une demande..." 
+            value={search}
+            onChange={(e: any) => setSearch(e.target.value)}
+          />
         </div>
 
         <button
@@ -101,7 +84,21 @@ export default function RequestsTable() {
         </thead>
 
         <tbody>
-          {requests.map((request) => (
+          {isLoading && (
+            <tr>
+              <td colSpan={8} style={{ padding: "18px", textAlign: "center" }}>
+                Chargement...
+              </td>
+            </tr>
+          )}
+          {!isLoading && requests?.length === 0 && (
+            <tr>
+              <td colSpan={8} style={{ padding: "18px", textAlign: "center" }}>
+                Aucune demande trouvée.
+              </td>
+            </tr>
+          )}
+          {requests?.map((request: any) => (
             <tr
               key={request.id}
               style={{
@@ -109,23 +106,23 @@ export default function RequestsTable() {
               }}
             >
               <td style={{ padding: "18px", fontWeight: 600 }}>
-                {request.id}
+                {request.id.slice(0, 8).toUpperCase()}
               </td>
 
               <td style={{ padding: "18px" }}>
-                {request.citizen}
+                {request.citizen?.firstName} {request.citizen?.lastName}
               </td>
 
               <td style={{ padding: "18px" }}>
-                {request.document}
+                {request.requestType?.name}
               </td>
 
               <td style={{ padding: "18px" }}>
-                {request.service}
+                {request.requestType?.department?.name}
               </td>
 
               <td style={{ padding: "18px" }}>
-                {request.agent}
+                {request.assignedAgent ? `${request.assignedAgent.firstName} ${request.assignedAgent.lastName}` : "Non assigné"}
               </td>
 
               <td style={{ padding: "18px" }}>
@@ -133,7 +130,7 @@ export default function RequestsTable() {
               </td>
 
               <td style={{ padding: "18px" }}>
-                {request.date}
+                {new Date(request.createdAt).toLocaleDateString("fr-FR")}
               </td>
 
               <td style={{ padding: "18px" }}>
@@ -144,6 +141,7 @@ export default function RequestsTable() {
                   }}
                 >
                   <button
+                    onClick={() => navigate(`/admin/requests/${request.id}`)}
                     style={{
                       border: "1px solid #E5E7EB",
                       background: "#FFFFFF",
@@ -151,11 +149,13 @@ export default function RequestsTable() {
                       padding: "8px",
                       cursor: "pointer",
                     }}
+                    title="Voir les détails"
                   >
                     <Eye size={15} />
                   </button>
 
                   <button
+                    onClick={() => updateStatus({ id: request.id, status: 'IN_PROGRESS' })}
                     style={{
                       border: "none",
                       background: "#FFF7ED",
@@ -164,11 +164,13 @@ export default function RequestsTable() {
                       padding: "8px",
                       cursor: "pointer",
                     }}
+                    title="Mettre en cours"
                   >
                     <UserCheck size={15} />
                   </button>
 
                   <button
+                    onClick={() => updateStatus({ id: request.id, status: 'VALIDATED' })}
                     style={{
                       border: "none",
                       background: "#DCFCE7",
@@ -177,11 +179,13 @@ export default function RequestsTable() {
                       padding: "8px",
                       cursor: "pointer",
                     }}
+                    title="Valider"
                   >
                     <CheckCircle2 size={15} />
                   </button>
 
                   <button
+                    onClick={() => updateStatus({ id: request.id, status: 'REJECTED' })}
                     style={{
                       border: "none",
                       background: "#FEE2E2",
@@ -190,6 +194,7 @@ export default function RequestsTable() {
                       padding: "8px",
                       cursor: "pointer",
                     }}
+                    title="Rejeter"
                   >
                     <XCircle size={15} />
                   </button>

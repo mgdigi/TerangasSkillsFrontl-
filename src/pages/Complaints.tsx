@@ -4,44 +4,28 @@ import {
   CheckCircle2,
   MapPin,
   Eye,
+  CheckCircle,
 } from "lucide-react";
 
 import PageHeader from "../components/ui/PageHeader";
 import StatCard from "../components/ui/StatCard";
 import SearchInput from "../components/ui/SearchInput";
 import ComplaintsMap from "../components/maps/ComplaintsMap";
-
-const complaints = [
-  {
-    id: "REC-001",
-    title: "Route dégradée",
-    location: "Dakar Plateau",
-    priority: "Haute",
-    assignedAgent: "Aminata Ndiaye",
-    status: "En attente",
-    date: "12/06/2026",
-  },
-  {
-    id: "REC-002",
-    title: "Éclairage public défectueux",
-    location: "Pikine",
-    priority: "Moyenne",
-    assignedAgent: "Moussa Diallo",
-    status: "En cours",
-    date: "11/06/2026",
-  },
-  {
-    id: "REC-003",
-    title: "Dépôt sauvage d'ordures",
-    location: "Guédiawaye",
-    priority: "Faible",
-    assignedAgent: "Khadija Sow",
-    status: "Résolue",
-    date: "10/06/2026",
-  },
-];
+import { useComplaints, useUpdateComplaintStatus } from "../hooks/useComplaints";
+import { useState } from "react";
+import StatusBadge from "../components/ui/StatusBadge";
+import { useNavigate } from "react-router-dom";
 
 export default function Complaints() {
+  const [search, setSearch] = useState("");
+  const { data: complaints, isLoading } = useComplaints({ search });
+  const { mutate: updateStatus } = useUpdateComplaintStatus();
+  const navigate = useNavigate();
+
+  const total = complaints?.length || 0;
+  const pending = complaints?.filter((c: any) => c.status === "OPEN" || c.status === "IN_PROGRESS").length || 0;
+  const resolved = complaints?.filter((c: any) => c.status === "RESOLVED").length || 0;
+
   return (
     <div>
       <PageHeader
@@ -59,29 +43,29 @@ export default function Complaints() {
       >
         <StatCard
           title="Réclamations"
-          value="542"
-          trend="+8%"
+          value={isLoading ? "..." : total}
+          trend="Au total"
           icon={AlertTriangle}
         />
 
         <StatCard
           title="En attente"
-          value="91"
-          trend="+2%"
+          value={isLoading ? "..." : pending}
+          trend="À traiter"
           icon={Clock3}
         />
 
         <StatCard
           title="Résolues"
-          value="398"
-          trend="+15%"
+          value={isLoading ? "..." : resolved}
+          trend="Clôturées"
           icon={CheckCircle2}
         />
 
         <StatCard
           title="Zones critiques"
           value="12"
-          trend="-4%"
+          trend="Actives"
           icon={MapPin}
         />
       </div>
@@ -101,7 +85,11 @@ export default function Complaints() {
             borderBottom: "1px solid #E5E7EB",
           }}
         >
-          <SearchInput placeholder="Rechercher une réclamation..." />
+          <SearchInput 
+            placeholder="Rechercher une réclamation..." 
+            value={search}
+            onChange={(e: any) => setSearch(e.target.value)}
+          />
         </div>
 
         <table
@@ -125,15 +113,11 @@ export default function Complaints() {
               </th>
 
               <th style={{ padding: "18px", textAlign: "left" }}>
+                Citoyen
+              </th>
+
+              <th style={{ padding: "18px", textAlign: "left" }}>
                 Localisation
-              </th>
-
-              <th style={{ padding: "18px", textAlign: "left" }}>
-                Priorité
-              </th>
-
-              <th style={{ padding: "18px", textAlign: "left" }}>
-                Agent affecté
               </th>
 
               <th style={{ padding: "18px", textAlign: "left" }}>
@@ -147,7 +131,17 @@ export default function Complaints() {
           </thead>
 
           <tbody>
-            {complaints.map((complaint) => (
+            {isLoading && (
+              <tr>
+                <td colSpan={6} style={{ padding: "18px", textAlign: "center" }}>Chargement...</td>
+              </tr>
+            )}
+            {!isLoading && (!complaints || complaints.length === 0) && (
+              <tr>
+                <td colSpan={6} style={{ padding: "18px", textAlign: "center" }}>Aucune réclamation trouvée</td>
+              </tr>
+            )}
+            {complaints?.map((complaint: any) => (
               <tr
                 key={complaint.id}
                 style={{
@@ -155,7 +149,7 @@ export default function Complaints() {
                 }}
               >
                 <td style={{ padding: "18px" }}>
-                  {complaint.id}
+                  {complaint.id.slice(0, 8).toUpperCase()}
                 </td>
 
                 <td style={{ padding: "18px" }}>
@@ -163,33 +157,49 @@ export default function Complaints() {
                 </td>
 
                 <td style={{ padding: "18px" }}>
-                  {complaint.location}
+                  {complaint.citizen?.firstName} {complaint.citizen?.lastName}
                 </td>
 
                 <td style={{ padding: "18px" }}>
-                  {complaint.priority}
+                  Lat: {complaint.latitude?.toFixed(2)}, Lng: {complaint.longitude?.toFixed(2)}
                 </td>
 
                 <td style={{ padding: "18px" }}>
-                  {complaint.assignedAgent}
+                  <StatusBadge status={complaint.status} />
                 </td>
 
                 <td style={{ padding: "18px" }}>
-                  {complaint.status}
-                </td>
-
-                <td style={{ padding: "18px" }}>
-                  <button
-                    style={{
-                      border: "1px solid #E5E7EB",
-                      background: "#FFFFFF",
-                      borderRadius: "10px",
-                      padding: "8px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <Eye size={16} />
-                  </button>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button
+                      onClick={() => navigate(`/admin/complaints/${complaint.id}`)}
+                      style={{
+                        border: "1px solid #E5E7EB",
+                        background: "#FFFFFF",
+                        borderRadius: "10px",
+                        padding: "8px",
+                        cursor: "pointer",
+                      }}
+                      title="Voir les détails"
+                    >
+                      <Eye size={16} />
+                    </button>
+                    {complaint.status !== 'RESOLVED' && (
+                      <button
+                        onClick={() => updateStatus({ id: complaint.id, status: 'RESOLVED' })}
+                        style={{
+                          border: "none",
+                          background: "#DCFCE7",
+                          color: "#15803D",
+                          borderRadius: "10px",
+                          padding: "8px",
+                          cursor: "pointer",
+                        }}
+                        title="Marquer comme résolue"
+                      >
+                        <CheckCircle size={16} />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

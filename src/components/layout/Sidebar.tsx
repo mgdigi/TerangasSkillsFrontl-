@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -10,6 +10,7 @@ import {
   Users,
   UserCog,
   Settings,
+  LogOut,
 } from "lucide-react";
 
 const menuItems = [
@@ -76,6 +77,18 @@ const menuItems = [
 ];
 
 export default function Sidebar() {
+  const navigate = useNavigate();
+  let user: any = {};
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "{}");
+  } catch (e) {}
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
+  };
+
   return (
     <aside
       style={{
@@ -124,7 +137,7 @@ export default function Sidebar() {
                 fontWeight: 800,
               }}
             >
-              TerangaSkills
+              CIVILINK
             </h2>
 
             <p
@@ -147,6 +160,7 @@ export default function Sidebar() {
           display: "flex",
           flexDirection: "column",
           gap: "8px",
+          overflowY: "auto",
         }}
       >
         {menuItems.map((item) => (
@@ -175,6 +189,7 @@ export default function Sidebar() {
         style={{
           borderTop: "1px solid #E5E7EB",
           paddingTop: "20px",
+          marginTop: "10px",
         }}
       >
         <div
@@ -182,25 +197,52 @@ export default function Sidebar() {
             background: "#F8FAFC",
             borderRadius: "16px",
             padding: "16px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "12px",
           }}
         >
-          <div
-            style={{
-              color: "#1F2937",
-              fontWeight: 700,
-            }}
-          >
-            Abzo Dieng
+          <div>
+            <div
+              style={{
+                color: "#1F2937",
+                fontWeight: 700,
+              }}
+            >
+              {user.firstName ? `${user.firstName} ${user.lastName}` : "Utilisateur"}
+            </div>
+
+            <div
+              style={{
+                color: "#6B7280",
+                fontSize: "12px",
+              }}
+            >
+              {user.role === "ADMIN" || user.role === "SUPER_ADMIN" ? "Administrateur" : "Agent"}
+            </div>
           </div>
 
-          <div
+          <button
+            onClick={handleLogout}
             style={{
-              color: "#6B7280",
-              fontSize: "12px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              width: "100%",
+              padding: "10px",
+              borderRadius: "10px",
+              border: "1px solid #FEE2E2",
+              background: "#FEF2F2",
+              color: "#DC2626",
+              cursor: "pointer",
+              fontWeight: 600,
+              fontSize: "14px",
             }}
           >
-            Administrateur
-          </div>
+            <LogOut size={16} />
+            Déconnexion
+          </button>
         </div>
       </div>
     </aside>

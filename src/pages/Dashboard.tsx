@@ -12,9 +12,17 @@ import RequestsChart from "../components/charts/RequestsChart";
 
 import KpiCard from "../components/common/KpiCard";
 import ProgressBar from "../components/common/ProgressBar";
-import TimelineItem from "../components/common/TimelineItem";
+
+import { useDashboardStats, useDashboardAnalytics } from "../hooks/useDashboard";
 
 export default function Dashboard() {
+  const { data: stats, isLoading: isStatsLoading } = useDashboardStats();
+  const { data: analytics, isLoading: isAnalyticsLoading } = useDashboardAnalytics();
+
+  if (isStatsLoading || isAnalyticsLoading) {
+    return <div style={{ padding: "40px", textAlign: "center" }}>Chargement du tableau de bord...</div>;
+  }
+
   return (
     <div>
       <PageHeader
@@ -31,30 +39,30 @@ export default function Dashboard() {
         }}
       >
         <StatCard
-          title="État Civil"
-          value="542"
-          trend="+12% ce mois"
+          title="Demandes"
+          value={stats?.administrativeRequests?.total || 0}
+          trend={`${stats?.administrativeRequests?.pending || 0} en attente`}
           icon={FileText}
         />
 
         <StatCard
-          title="Urbanisme"
-          value="231"
-          trend="+4% cette semaine"
+          title="Citoyens"
+          value={stats?.citizens?.total || 0}
+          trend="Inscrits"
           icon={Clock3}
         />
 
         <StatCard
-          title="Voirie"
-          value="168"
-          trend="+18% ce mois"
+          title="Documents Délivrés"
+          value={stats?.documents?.totalIssued || 0}
+          trend="Au total"
           icon={CheckCircle2}
         />
 
         <StatCard
           title="Réclamations"
-          value="94"
-          trend="-7% cette semaine"
+          value={stats?.complaints?.total || 0}
+          trend={`${stats?.complaints?.open || 0} ouvertes`}
           icon={AlertTriangle}
         />
       </div>
@@ -71,7 +79,7 @@ export default function Dashboard() {
           title="Évolution des activités"
           subtitle="Demandes et traitements sur les derniers mois"
         >
-          <RequestsChart />
+          <RequestsChart data={analytics?.monthlyActivity || []} />
 
           <div
             style={{
@@ -83,17 +91,17 @@ export default function Dashboard() {
           >
             <KpiCard
               title="Demandes"
-              value="1 245"
+              value={stats?.administrativeRequests?.total || 0}
             />
 
             <KpiCard
               title="Traitées"
-              value="875"
+              value={stats?.administrativeRequests?.completed || 0}
             />
 
             <KpiCard
               title="Réclamations"
-              value="49"
+              value={stats?.complaints?.total || 0}
             />
           </div>
         </PageCard>
@@ -106,8 +114,8 @@ export default function Dashboard() {
           }}
         >
           <PageCard
-            title="Dossiers prioritaires"
-            subtitle="Suivi des urgences"
+            title="Aperçu des Services"
+            subtitle="Répartition des départements"
           >
             <div
               style={{
@@ -116,61 +124,16 @@ export default function Dashboard() {
                 gap: "18px",
               }}
             >
-              <div>
-                <strong>Urgent</strong>
-                <div>Acte de naissance</div>
-                <small>Mamadou Diop</small>
-              </div>
-
-              <div>
-                <strong>Moyen</strong>
-                <div>Réclamation voirie</div>
-                <small>Dakar Plateau</small>
-              </div>
-
-              <div>
-                <strong>Normal</strong>
-                <div>Acte de décès</div>
-                <small>Fatou Ndiaye</small>
-              </div>
-            </div>
-          </PageCard>
-
-          <PageCard
-            title="Activité récente"
-            subtitle="Dernières opérations"
-          >
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "16px",
-              }}
-            >
-              <TimelineItem
-                time="12:45"
-                label="Acte de naissance validé"
-              />
-
-              <TimelineItem
-                time="11:30"
-                label="Réclamation affectée"
-              />
-
-              <TimelineItem
-                time="10:15"
-                label="Certificat délivré"
-              />
-
-              <TimelineItem
-                time="09:20"
-                label="Document retrouvé"
-              />
-
-              <TimelineItem
-                time="08:10"
-                label="Nouveau citoyen enregistré"
-              />
+              {stats?.departments?.slice(0, 3).map((dept: any) => (
+                <div key={dept.id}>
+                  <strong>{dept.name}</strong>
+                  <div>{dept.agentsCount} agents affectés</div>
+                  <small>{dept.requestTypesCount} types de demandes gérées</small>
+                </div>
+              ))}
+              {(!stats?.departments || stats?.departments.length === 0) && (
+                <div>Aucun département configuré</div>
+              )}
             </div>
           </PageCard>
         </div>
@@ -194,31 +157,21 @@ export default function Dashboard() {
               gap: "20px",
             }}
           >
-            <div>
-              État Civil - 42%
-              <ProgressBar value={42} />
-            </div>
-
-            <div>
-              Urbanisme - 28%
-              <ProgressBar value={28} />
-            </div>
-
-            <div>
-              Projets d'investissement - 18%
-              <ProgressBar value={18} />
-            </div>
-
-            <div>
-              Voirie - 12%
-              <ProgressBar value={12} />
-            </div>
+            {analytics?.departmentBreakdown?.map((dept: any) => (
+              <div key={dept.name}>
+                {dept.name} - {dept.percentage}%
+                <ProgressBar value={dept.percentage} />
+              </div>
+            ))}
+            {(!analytics?.departmentBreakdown || analytics.departmentBreakdown.length === 0) && (
+              <div>Aucune donnée de répartition</div>
+            )}
           </div>
         </PageCard>
 
         <PageCard
           title="Performance des agents"
-          subtitle="Traitement moyen"
+          subtitle="Taux de traitement moyen"
         >
           <div
             style={{
@@ -227,29 +180,18 @@ export default function Dashboard() {
               gap: "20px",
             }}
           >
-            <div>
-              Aminata Ndiaye - 94%
-              <ProgressBar
-                value={94}
-                color="#16A34A"
-              />
-            </div>
-
-            <div>
-              Khadija Sow - 96%
-              <ProgressBar
-                value={96}
-                color="#16A34A"
-              />
-            </div>
-
-            <div>
-              Moussa Diallo - 91%
-              <ProgressBar
-                value={91}
-                color="#16A34A"
-              />
-            </div>
+            {stats?.agentsPerformance?.slice(0, 5).map((agent: any) => (
+              <div key={agent.id}>
+                {agent.name} - {agent.performanceScore}%
+                <ProgressBar
+                  value={agent.performanceScore}
+                  color="#16A34A"
+                />
+              </div>
+            ))}
+            {(!stats?.agentsPerformance || stats.agentsPerformance.length === 0) && (
+              <div>Aucune performance enregistrée</div>
+            )}
           </div>
         </PageCard>
       </div>

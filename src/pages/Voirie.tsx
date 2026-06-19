@@ -9,8 +9,15 @@ import PageHeader from "../components/ui/PageHeader";
 import StatCard from "../components/ui/StatCard";
 import RequestFilters from "../components/ui/RequestFilters";
 import VoirieTable from "../components/tables/VoirieTable";
+import { useDepartments } from "../hooks/useDepartments";
+import { useRequestsStats } from "../hooks/useRequests";
 
 export default function Requests() {
+  const { data: departments } = useDepartments();
+  const voirieDept = departments?.find((d: any) => d.name === "Voirie");
+
+  const { data: stats, isLoading } = useRequestsStats(voirieDept?.id);
+
   return (
     <div>
       <PageHeader
@@ -28,34 +35,34 @@ export default function Requests() {
       >
         <StatCard
           title="Signalements"
-          value="168"
-          trend="+12% ce mois"
+          value={isLoading ? "..." : stats?.total || 0}
+          trend="Au total"
           icon={FileText}
         />
 
         <StatCard
-          title="En intervention"
-          value="41"
-          trend="+4% cette semaine"
+          title="En attente"
+          value={isLoading ? "..." : stats?.pending || 0}
+          trend="À traiter"
           icon={Clock3}
         />
 
         <StatCard
-          title="Résolus"
-          value="118"
-          trend="+18% ce mois"
+          title="Validées"
+          value={isLoading ? "..." : stats?.completed || 0}
+          trend="Historique"
           icon={CheckCircle2}
         />
 
         <StatCard
-          title="Urgents"
-          value="9"
-          trend="-7% cette semaine"
+          title="Rejetées"
+          value={isLoading ? "..." : stats?.rejected || 0}
+          trend="Non conformes"
           icon={AlertTriangle}
         />
       </div>
       <RequestFilters />
-      <VoirieTable />
+      <VoirieTable departmentId={voirieDept?.id} />
     </div>
   );
 }

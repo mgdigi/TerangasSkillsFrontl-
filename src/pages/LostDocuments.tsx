@@ -4,44 +4,28 @@ import {
   CheckCircle2,
   AlertTriangle,
   Eye,
+  CheckCircle,
 } from "lucide-react";
 
 import PageHeader from "../components/ui/PageHeader";
 import StatCard from "../components/ui/StatCard";
 import SearchInput from "../components/ui/SearchInput";
-
-const documents = [
-  {
-    id: "DOC-001",
-    type: "CNI",
-    citoyen: "Mamadou Diop",
-    date: "12/06/2026",
-    statut: "Perdu",
-  },
-  {
-    id: "DOC-002",
-    type: "Passeport",
-    citoyen: "Fatou Ndiaye",
-    date: "11/06/2026",
-    statut: "Retrouvé",
-  },
-  {
-    id: "DOC-003",
-    type: "Permis de conduire",
-    citoyen: "Ousmane Fall",
-    date: "09/06/2026",
-    statut: "Perdu",
-  },
-  {
-    id: "DOC-004",
-    type: "Carte d'électeur",
-    citoyen: "Awa Ba",
-    date: "08/06/2026",
-    statut: "Retrouvé",
-  },
-];
+import { useMissingDocuments, useUpdateMissingDocumentStatus } from "../hooks/useMissingDocuments";
+import { useState } from "react";
+import StatusBadge from "../components/ui/StatusBadge";
+import { useNavigate } from "react-router-dom";
 
 export default function LostDocuments() {
+  const [search, setSearch] = useState("");
+  const { data: documents, isLoading } = useMissingDocuments({ search });
+  const { mutate: updateStatus } = useUpdateMissingDocumentStatus();
+  const navigate = useNavigate();
+
+  const total = documents?.length || 0;
+  const lost = documents?.filter((d: any) => d.status === "LOST").length || 0;
+  const found = documents?.filter((d: any) => d.status === "FOUND").length || 0;
+  const returned = documents?.filter((d: any) => d.status === "RETURNED").length || 0;
+
   return (
     <div>
       <PageHeader
@@ -57,10 +41,10 @@ export default function LostDocuments() {
           marginBottom: "24px",
         }}
       >
-        <StatCard title="Déclarations" value="124" trend="+6%" icon={FolderOpen} />
-        <StatCard title="Perdus" value="87" trend="+3%" icon={AlertTriangle} />
-        <StatCard title="Retrouvés" value="37" trend="+9%" icon={CheckCircle2} />
-        <StatCard title="Remis" value="21" trend="+5" icon={Search} />
+        <StatCard title="Déclarations" value={isLoading ? "..." : total} trend="Au total" icon={FolderOpen} />
+        <StatCard title="Perdus" value={isLoading ? "..." : lost} trend="En recherche" icon={AlertTriangle} />
+        <StatCard title="Retrouvés" value={isLoading ? "..." : found} trend="En mairie" icon={CheckCircle2} />
+        <StatCard title="Remis" value={isLoading ? "..." : returned} trend="Aux citoyens" icon={Search} />
       </div>
 
       <div
@@ -78,7 +62,11 @@ export default function LostDocuments() {
           }}
         >
           <div style={{ width: "350px" }}>
-            <SearchInput placeholder="Rechercher un document..." />
+            <SearchInput 
+              placeholder="Rechercher un document..." 
+              value={search}
+              onChange={(e: any) => setSearch(e.target.value)}
+            />
           </div>
         </div>
 
@@ -91,8 +79,8 @@ export default function LostDocuments() {
           <thead>
             <tr style={{ background: "#F8FAFC" }}>
               <th style={{ padding: "18px", textAlign: "left" }}>Référence</th>
-              <th style={{ padding: "18px", textAlign: "left" }}>Document</th>
-              <th style={{ padding: "18px", textAlign: "left" }}>Citoyen</th>
+              <th style={{ padding: "18px", textAlign: "left" }}>Titre</th>
+              <th style={{ padding: "18px", textAlign: "left" }}>Signalé par</th>
               <th style={{ padding: "18px", textAlign: "left" }}>Date</th>
               <th style={{ padding: "18px", textAlign: "left" }}>Statut</th>
               <th style={{ padding: "18px", textAlign: "left" }}>Action</th>
@@ -100,52 +88,66 @@ export default function LostDocuments() {
           </thead>
 
           <tbody>
-            {documents.map((doc) => (
+            {isLoading && (
+              <tr>
+                <td colSpan={6} style={{ padding: "18px", textAlign: "center" }}>Chargement...</td>
+              </tr>
+            )}
+            {!isLoading && (!documents || documents.length === 0) && (
+              <tr>
+                <td colSpan={6} style={{ padding: "18px", textAlign: "center" }}>Aucun document trouvé</td>
+              </tr>
+            )}
+            {documents?.map((doc: any) => (
               <tr
                 key={doc.id}
                 style={{
                   borderTop: "1px solid #E5E7EB",
                 }}
               >
-                <td style={{ padding: "18px" }}>{doc.id}</td>
-                <td style={{ padding: "18px" }}>{doc.type}</td>
-                <td style={{ padding: "18px" }}>{doc.citoyen}</td>
-                <td style={{ padding: "18px" }}>{doc.date}</td>
+                <td style={{ padding: "18px" }}>{doc.id.slice(0, 8).toUpperCase()}</td>
+                <td style={{ padding: "18px" }}>{doc.title}</td>
+                <td style={{ padding: "18px" }}>{doc.reportedBy?.firstName} {doc.reportedBy?.lastName}</td>
+                <td style={{ padding: "18px" }}>{new Date(doc.createdAt).toLocaleDateString("fr-FR")}</td>
 
                 <td style={{ padding: "18px" }}>
-                  <span
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: "999px",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      background:
-                        doc.statut === "Retrouvé"
-                          ? "#DCFCE7"
-                          : "#FEF3C7",
-                      color:
-                        doc.statut === "Retrouvé"
-                          ? "#15803D"
-                          : "#B45309",
-                    }}
-                  >
-                    {doc.statut}
-                  </span>
+                  <StatusBadge status={doc.status} />
                 </td>
 
                 <td style={{ padding: "18px" }}>
-                  <button
-                    style={{
-                      width: "38px",
-                      height: "38px",
-                      borderRadius: "12px",
-                      border: "1px solid #E5E7EB",
-                      background: "#FFFFFF",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <Eye size={16} />
-                  </button>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button
+                      onClick={() => navigate(`/admin/lost-documents/${doc.id}`)}
+                      style={{
+                        width: "38px",
+                        height: "38px",
+                        borderRadius: "12px",
+                        border: "1px solid #E5E7EB",
+                        background: "#FFFFFF",
+                        cursor: "pointer",
+                      }}
+                      title="Voir les détails"
+                    >
+                      <Eye size={16} />
+                    </button>
+                    {doc.status === 'LOST' && (
+                      <button
+                        onClick={() => updateStatus({ id: doc.id, status: 'FOUND' })}
+                        style={{
+                          width: "38px",
+                          height: "38px",
+                          border: "none",
+                          background: "#DCFCE7",
+                          color: "#15803D",
+                          borderRadius: "12px",
+                          cursor: "pointer",
+                        }}
+                        title="Marquer comme retrouvé"
+                      >
+                        <CheckCircle size={16} />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
