@@ -32,13 +32,7 @@ function getCurrentUser() {
   }
 }
 
-// -------- Modal Projet --------
-const STATUSES = [
-  { value: "PLANNED", label: "Planifié" },
-  { value: "IN_PROGRESS", label: "En cours" },
-  { value: "COMPLETED", label: "Terminé" },
-  { value: "CANCELLED", label: "Annulé" },
-];
+
 
 function ProjectModal({
   title,
